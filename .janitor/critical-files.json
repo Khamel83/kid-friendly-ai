@@ -1,0 +1,29 @@
+{
+  "critical_files": [
+    {
+      "file": "/home/ubuntu/github/kid-friendly-ai/src/pages/index.tsx",
+      "sessions": 35,
+      "downstream_deps": 0
+    },
+    {
+      "file": "/home/ubuntu/github/kid-friendly-ai/macmini/piper-server.py",
+      "sessions": 11,
+      "downstream_deps": 0
+    },
+    {
+      "file": "/home/ubuntu/github/kid-friendly-ai/src/pages/api/ask.ts",
+      "sessions": 7,
+      "downstream_deps": 0
+    },
+    {
+      "file": "/home/ubuntu/.claude/plans/polished-squishing-feigenbaum.md",
+      "sessions": 6,
+      "downstream_deps": 0
+    },
+    {
+      "file": "/home/ubuntu/github/kid-friendly-ai/src/components/VoiceSelector.tsx",
+      "sessions": 5,
+      "downstream_deps": 0
+    }
+  ]
+}
