@@ -1,61 +1,38 @@
-# LLM Overview — kid-friendly-ai
-*Updated: 2026-05-10 07:35 UTC | Tier: standard | Auto-updated: daily cron*
+# LLM-OVERVIEW — kid-friendly-ai
+> Current compressed briefing. Updated 2026-09-13. Agent behavior is defined in `AGENTS.md`. This derived file is not an independent authority.
 
-## What This Is
-A safe, interactive, and educational AI companion designed specifically for children aged 6-12. Built with modern web technologies and child-friendly interfaces.
+## What this repo is
+Kid-Friendly AI Buddy (`kid-friendly-ai`) is a safe, interactive, educational web application and AI companion designed for children aged 6–12. Built with Next.js 14, React 18, and Web Audio APIs, it provides speech-to-text voice interaction, local/cloud dual-mode text-to-speech (ElevenLabs / Piper TTS), LLM options (OpenAI, OpenRouter with Gemini 2.5 Flash Lite, local Ollama on Mac Mini), educational mini-games (Pattern Puzzle, Animal Adventure, Space Explorer, Emoji Detective), and parental safety controls.
 
-## Current State
-*Status: 🟢 active from local git history*
+## Machine & Host Ownership
+- **Homelab Contract**: Registered in `homelab.yaml` as service `kid-friendly-ai` (owner: `homelab`, lifecycle: `development`, state: `standby`).
+- **Production / Host Targets**:
+  - Cloud deployment targeted at Vercel (`https://kid-friendly-ai.vercel.app`) and static export (`next export`).
+  - Container deployment via Docker (`Dockerfile`, `docker-compose.yml`, service `kid-friendly-ai-app` on port 3000).
+  - Local systemd service via `buddy.service`.
+  - Local host companion running on Mac Mini running Piper TTS HTTP server (`macmini/piper-server.py` on FastAPI/Uvicorn) alongside local Ollama inference server.
 
-**Active work:**
-- 451988c chore: bootstrap LLM-OVERVIEW files 2026-05-10
-- 30ead69 fix: click-to-talk toggle + voice card styles + silence auto-stop
-- f690640 feat: add dual-mode AI — local (Mac Mini) + free cloud (OpenRouter)
-- a155268 feat: improve Space & Emoji games with more questions and better UX
-- 064f923 Add Space Explorer and Emoji Detective games to make it less boring
-- 941f9bb feat: remove TTS, add icons, update prompt for age 7
+## What is actually built
+- **Core App Framework**: Next.js 14 (`14.0.4`), React 18 (`18.2.0`), TypeScript, Tailwind CSS, Jest, Playwright, Lighthouse.
+- **AI & Model Integration**:
+  - Multi-provider support using `openai` client library (`^4.95.0`).
+  - Dual-mode architecture supporting local inference (Mac Mini via Ollama) and free cloud fallback (OpenRouter targeting `google/gemini-2.5-flash-lite`, OpenAI API).
+- **Voice & Audio Infrastructure**:
+  - `public/enhanced-audio-processor.js`: `AudioWorkletProcessor` subclass handling noise reduction, voice threshold filtering, and gain control.
+  - Sentence-streaming TTS using ElevenLabs flash model and free tier integration.
+  - Local fallback TTS: Python FastAPI server in `macmini/piper-server.py` exposing CORS-enabled endpoints for Piper TTS ONNX models (`en_US-lessac-medium`).
+  - Click-to-talk toggle, silence auto-stop, and voice card selection.
+- **Educational Mini-Games & Features**:
+  - Pattern Puzzles, Animal Adventure / Quiz, Space Explorer, and Emoji Detective.
+  - Sticker collection reward system and multi-language support (English, Spanish, French, German, Chinese).
+- **Operations, Monitoring & Health**:
+  - Container health check scripts in `healthcheck.js` and `docker/healthcheck.js` checking HTTP accessibility, Redis connectivity, and CPU/memory bounds.
+  - Deployment verification tool `verify-deployment.js` testing `/`, `/api/health`, `/sw.js`, and `/manifest.json`.
+  - Infrastructure automation under `aws/` (Terraform, CloudFormation) and bash deployment scripts (`deploy.sh`, `deploy-docker.sh`).
 
-**Known issues:**
-- No known issue found in recent commit subjects or local TODO/BLOCKERS docs.
-
-**Recent changes (7 days):**
-- `451988c chore: bootstrap LLM-OVERVIEW files 2026-05-10`
-
-## Architecture
-- Stack marker: Node/JavaScript
-- Stack marker: Docker Compose service
-- Stack marker: Vercel deployment
-- Stack marker: systemd service
-- Top-level entry: `__tests__/`
-- Top-level entry: `API_REFERENCE.md`
-- Top-level entry: `ARCHITECTURE.md`
-- Top-level entry: `aws/`
-- Top-level entry: `buddy.service`
-- Top-level entry: `CONTRIBUTING.md`
-- Top-level entry: `deploy-docker.sh`
-- Top-level entry: `deploy.sh`
-
-## Key Commands
-- `npm run dev  # next dev`
-- `npm run build  # next build`
-- `npm run start  # next start`
-- `npm run lint  # next lint`
-- `npm run lint:fix  # next lint --fix`
-- `npm run type-check  # tsc --noEmit`
-- `npm run format  # prettier --write .`
-- `npm run format:check  # prettier --check .`
-- `npm run test  # jest`
-- `npm run test:watch  # jest --watch`
-
-## Dependencies
-- **Runs on:** Not declared in local repo evidence.
-- **Calls out to:** See repo docs and config files.
-- **Called by:** Not declared in local repo evidence.
-- **Env vars required:** `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_VERCEL_URL`, `NODE_ENV`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`
-
-## Critical Rules
-- Preserve repo-local instructions in `AGENTS.md`, `CLAUDE.md`, or README when present.
-- Do not infer behavior from the repository name alone; verify against local docs and source.
-
-## Gotchas
-- Generated from local evidence only: git history, top-level structure, README/CLAUDE/AGENTS/docs, and env examples.
+## Canonical entry points
+- `package.json`: Contains primary scripts (`npm run dev`, `npm run build`, `npm run start`, `npm run test`, `npm run lint`, `npm run e2e`).
+- `docker-compose.yml`: Standard container orchestration definition mapping port 3000.
+- `macmini/piper-server.py`: Entry point for local Mac Mini Piper TTS FastAPI server.
+- `healthcheck.js` & `verify-deployment.js`: Node.js system and web endpoint validation scripts.
+- `homelab.yaml`: Central Homelab project contract metadata file.
