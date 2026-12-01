@@ -18,6 +18,10 @@ updates:
       npm-security:
         applies-to: security-updates
         patterns: ["*"]
+    ignore:
+      # Next 16 needs a migration; 15.5.29+ fixes all open Next alerts (Dec 1).
+      - dependency-name: "next"
+        versions: [">=16.0.0"]
   - package-ecosystem: "docker"
     directories:
       - "/"
