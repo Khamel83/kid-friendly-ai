@@ -1,0 +1,44 @@
+{
+  "gap_count": 13,
+  "gaps": [
+    {
+      "source_file": "macmini/piper-server.py"
+    },
+    {
+      "source_file": "src/components/EmojiDetectiveGame.tsx"
+    },
+    {
+      "source_file": "src/components/SpaceExplorerGame.tsx"
+    },
+    {
+      "source_file": "src/components/VoiceSelector.tsx"
+    },
+    {
+      "source_file": "src/hooks/useServiceMode.ts"
+    },
+    {
+      "source_file": "src/pages/_app.tsx"
+    },
+    {
+      "source_file": "src/pages/api/ask.ts"
+    },
+    {
+      "source_file": "src/pages/api/elevenlabs-tts.ts"
+    },
+    {
+      "source_file": "src/pages/index.tsx"
+    },
+    {
+      "source_file": "src/pages/simple.tsx"
+    },
+    {
+      "source_file": "src/utils/aiPrompt.ts"
+    },
+    {
+      "source_file": "src/utils/llmClient.ts"
+    },
+    {
+      "source_file": "src/utils/ttsClient.ts"
+    }
+  ]
+}
