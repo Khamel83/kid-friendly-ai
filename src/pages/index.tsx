@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Head from 'next/head';
 import SimpleMathGame from '../components/SimpleMathGame';
 import SimpleAnimalQuiz from '../components/SimpleAnimalQuiz';
@@ -6,10 +6,6 @@ import SimpleWordGame from '../components/SimpleWordGame';
 import SimpleMemoryGame from '../components/SimpleMemoryGame';
 import SpaceExplorerGame from '../components/SpaceExplorerGame';
 import EmojiDetectiveGame from '../components/EmojiDetectiveGame';
-import VoiceSelector from '../components/VoiceSelector';
-import { useServiceMode } from '../hooks/useServiceMode';
-import { streamChat } from '../utils/llmClient';
-import { synthesizeSpeech, LOCAL_VOICES, CLOUD_VOICES } from '../utils/ttsClient';
 
 interface Message {
   type: 'user' | 'ai';
@@ -19,12 +15,7 @@ interface Message {
 export default function SimplePage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isListening, setIsListening] = useState(false);
-  const [isSpeaking, setIsSpeaking] = useState(false);
   const [error, setError] = useState('');
-  const [selectedVoice, setSelectedVoice] = useState(LOCAL_VOICES[0].id);
-  const [isStreaming, setIsStreaming] = useState(false);
-
-  const { mode, checking } = useServiceMode();
 
   const [showMath, setShowMath] = useState(false);
   const [showAnimal, setShowAnimal] = useState(false);
@@ -37,90 +28,13 @@ export default function SimplePage() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const pendingTranscriptRef = useRef<string | null>(null);
   const isListeningRef = useRef<boolean>(false);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const silenceTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const processTranscriptRef = useRef<(text: string) => void>(() => {});
+  const debugErrorRef = useRef<string>('');
 
-  // Keep processTranscript ref current
-  useEffect(() => {
-    processTranscriptRef.current = (text: string) => {
-      setMessages(prev => [...prev, { type: 'user', text }]);
-      setError('');
-      setIsStreaming(true);
-
-      let aiResponse = '';
-      let aiMessageAdded = false;
-      const history = messages.slice(-4).map(m => ({ speaker: m.type as 'user' | 'ai', text: m.text }));
-
-      streamChat(text, history, mode, {
-        onChunk: (content) => {
-          aiResponse += content;
-          if (!aiMessageAdded) {
-            setMessages(prev => [...prev, { type: 'ai', text: aiResponse }]);
-            aiMessageAdded = true;
-          } else {
-            setMessages(prev => {
-              const updated = [...prev];
-              updated[updated.length - 1] = { type: 'ai', text: aiResponse };
-              return updated;
-            });
-          }
-        },
-        onDone: () => {
-          setIsStreaming(false);
-          if (aiResponse.trim()) {
-            playTTSAudioRef.current(aiResponse);
-          }
-        },
-        onError: (errorMessage) => {
-          setIsStreaming(false);
-          setError(errorMessage);
-        },
-      });
-    };
-  });
-
-  const playTTSAudioRef = useRef<(text: string) => Promise<void>>(async () => {});
-  playTTSAudioRef.current = async (text: string) => {
-    try {
-      setIsSpeaking(true);
-      const blob = await synthesizeSpeech({ text, voice: selectedVoice, mode });
-      const url = URL.createObjectURL(blob);
-
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
-
-      const audio = new Audio(url);
-      audioRef.current = audio;
-      audio.onended = () => {
-        setIsSpeaking(false);
-        URL.revokeObjectURL(url);
-        audioRef.current = null;
-      };
-      audio.onerror = () => {
-        setIsSpeaking(false);
-        URL.revokeObjectURL(url);
-        audioRef.current = null;
-      };
-      audio.play();
-    } catch (err) {
-      console.error('TTS error:', err);
-      setIsSpeaking(false);
-    }
-  };
-
-  const resetSilenceTimer = useCallback(() => {
-    if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
-    silenceTimerRef.current = setTimeout(() => {
-      if (isListeningRef.current) {
-        isListeningRef.current = false;
-        if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
-        try { recognitionRef.current?.stop(); } catch (err) {}
-      }
-    }, 5000);
-  }, []);
+  // Catch any unhandled errors and display them
+  if (typeof window !== 'undefined') {
+    window.onerror = (msg) => { debugErrorRef.current = msg; };
+  }
 
   // Initialize speech recognition once on mount
   useEffect(() => {
@@ -133,7 +47,9 @@ export default function SimplePage() {
         recognitionRef.current.lang = 'en-US';
 
         recognitionRef.current.onresult = (event: any) => {
-          resetSilenceTimer();
+          // Reset silence timer on any speech
+          if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+          // Accumulate all final results
           let transcript = '';
           for (let i = 0; i < event.results.length; i++) {
             if (event.results[i].isFinal) {
@@ -151,24 +67,27 @@ export default function SimplePage() {
             setIsListening(false);
             setError('Please allow microphone access!');
           }
+          // Ignore no-speech errors while holding button
         };
 
         recognitionRef.current.onend = () => {
-          if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+          // Only process if we're no longer listening (button released)
           if (!isListeningRef.current) {
             setIsListening(false);
             if (pendingTranscriptRef.current) {
               const transcript = pendingTranscriptRef.current;
               pendingTranscriptRef.current = null;
-              processTranscriptRef.current(transcript);
+              handleQuestion(transcript);
             }
           } else {
+            // Button still held — restart recognition (browser stops after ~60s)
             try { recognitionRef.current.start(); } catch (e) {}
           }
         };
       }
+
     }
-  }, [resetSilenceTimer]);
+  }, []);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -179,17 +98,25 @@ export default function SimplePage() {
       setError('Voice not supported in this browser. Try Chrome!');
       return;
     }
-    if (isStreaming || isSpeaking) return;
 
     setError('');
     isListeningRef.current = true;
     setIsListening(true);
     pendingTranscriptRef.current = null;
-    resetSilenceTimer();
+
+    // Auto-stop after 5s of silence
+    if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+    silenceTimerRef.current = setTimeout(() => {
+      if (isListeningRef.current) {
+        isListeningRef.current = false;
+        try { recognitionRef.current?.stop(); } catch (err) {}
+      }
+    }, 5000);
 
     try {
       recognitionRef.current.start();
     } catch (err) {
+      console.error('Recognition start error:', err);
       isListeningRef.current = false;
       setIsListening(false);
       setError('Oops! Try again!');
@@ -205,24 +132,68 @@ export default function SimplePage() {
     } catch (err) {}
   };
 
-  const toggleListening = () => {
-    if (isListening) {
-      stopListening();
-    } else {
-      startListening();
+  const handleQuestion = async (question: string) => {
+    setMessages(prev => [...prev, { type: 'user', text: question }]);
+    setError('');
+
+    try {
+      const response = await fetch('/api/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question,
+          conversationHistory: messages.slice(-4).map(m => ({
+            speaker: m.type,
+            text: m.text
+          }))
+        })
+      });
+
+      if (!response.ok) throw new Error('Network error');
+
+      const reader = response.body?.getReader();
+      const decoder = new TextDecoder();
+      let aiResponse = '';
+      let aiMessageAdded = false;
+
+      if (reader) {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          const chunk = decoder.decode(value);
+          const lines = chunk.split('\n');
+
+          for (const line of lines) {
+            if (line.startsWith('data:')) {
+              const data = line.substring(5).trim();
+              if (data === '[DONE]') continue;
+              try {
+                const parsed = JSON.parse(data);
+                if (parsed.type === 'chunk' && parsed.content) {
+                  aiResponse += parsed.content;
+                  if (!aiMessageAdded) {
+                    setMessages(prev => [...prev, { type: 'ai', text: aiResponse }]);
+                    aiMessageAdded = true;
+                  } else {
+                    setMessages(prev => {
+                      const updated = [...prev];
+                      updated[updated.length - 1] = { type: 'ai', text: aiResponse };
+                      return updated;
+                    });
+                  }
+                }
+              } catch (e) {}
+            }
+          }
+        }
+      }
+
+    } catch (err) {
+      console.error('Error:', err);
+      setError('Something went wrong. Try again!');
     }
   };
-
-  const handleStopSpeaking = () => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current = null;
-    }
-    setIsSpeaking(false);
-  };
-
-  const modeLabel = checking ? '...' : mode === 'local' ? 'Local' : 'Cloud';
-  const modeColor = mode === 'local' ? '#4caf50' : '#ff9800';
 
   return (
     <>
@@ -234,15 +205,7 @@ export default function SimplePage() {
       <div className="app">
         <div className="header">
           <h1 className="title">🤖 AI Buddy</h1>
-          {!checking && (
-            <div
-              className="mode-indicator"
-              style={{ color: modeColor, borderColor: modeColor }}
-              title={mode === 'local' ? 'Running on local Mac Mini' : 'Using free cloud AI'}
-            >
-              {modeLabel}
-            </div>
-          )}
+          {debugErrorRef.current && <div className="debug-error">ERR: {debugErrorRef.current}</div>}
         </div>
 
         <div className="games-grid">
@@ -282,8 +245,6 @@ export default function SimplePage() {
           </button>
         </div>
 
-        <VoiceSelector mode={mode} selectedVoice={selectedVoice} onVoiceChange={setSelectedVoice} />
-
         <div className="chat-container">
           <div className="messages">
             {messages.length === 0 && (
@@ -297,34 +258,18 @@ export default function SimplePage() {
                 <div className="message-text">{msg.text}</div>
               </div>
             ))}
-            {isStreaming && (
-              <div className="message ai">
-                <div className="message-label">Buddy</div>
-                <div className="message-text typing">thinking...</div>
-              </div>
-            )}
             <div ref={messagesEndRef} />
           </div>
 
           {error && <div className="error">{error}</div>}
 
           <div className="controls">
-            {isSpeaking ? (
-              <button className="talk-button speaking" onClick={handleStopSpeaking}>
-                🔊 Tap to Stop
-              </button>
-            ) : isStreaming ? (
-              <button className="talk-button" disabled>
-                💭 Thinking...
-              </button>
-            ) : (
-              <button
-                className={`talk-button ${isListening ? 'listening' : ''}`}
-                onClick={toggleListening}
-              >
-                {isListening ? '⏹ Stop' : '🎤 Talk'}
-              </button>
-            )}
+            <button
+              className={`talk-button ${isListening ? 'listening' : ''}`}
+              onClick={isListening ? stopListening : startListening}
+            >
+              {isListening ? '⏹ Stop' : '🎤 Talk'}
+            </button>
           </div>
         </div>
 
@@ -349,23 +294,27 @@ export default function SimplePage() {
           position: relative;
         }
 
+        .debug-error {
+          position: fixed;
+          bottom: 8px;
+          left: 8px;
+          background: #ff4444;
+          color: white;
+          padding: 8px 12px;
+          border-radius: 8px;
+          font-size: 12px;
+          font-family: monospace;
+          z-index: 9999;
+          max-width: 90vw;
+          word-break: break-word;
+        }
+        }
+
         .title {
           font-size: 48px;
           color: white;
           margin: 0;
           text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
-        }
-
-        .mode-indicator {
-          display: inline-block;
-          font-size: 12px;
-          font-weight: 600;
-          padding: 2px 8px;
-          border-radius: 8px;
-          border: 1px solid;
-          margin-top: 4px;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
         }
 
         .games-grid {
@@ -485,11 +434,6 @@ export default function SimplePage() {
 
         .message.ai .message-text {
           background: #fce4ec;
-        }
-
-        .message-text.typing {
-          color: #999;
-          font-style: italic;
         }
 
         .error {
