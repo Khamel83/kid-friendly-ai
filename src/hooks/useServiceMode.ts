@@ -2,15 +2,13 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 
 export type ServiceMode = 'local' | 'cloud';
 
-const MACMINI_OLLAMA_URL = 'http://macmini.local:11434';
 const CHECK_INTERVAL = 5 * 60 * 1000; // 5 minutes
-const CHECK_TIMEOUT = 2000; // 2 seconds
+const CHECK_TIMEOUT = 3000; // 3 seconds
 const STORAGE_KEY = 'buddy-service-mode';
 
 export interface ServiceModeState {
   mode: ServiceMode;
   checking: boolean;
-  macMiniUrl: string;
   lastChecked: Date | null;
   forceMode: (mode: ServiceMode) => void;
   resetMode: () => void;
@@ -23,9 +21,10 @@ export function useServiceMode(): ServiceModeState {
   const forcedMode = useRef<ServiceMode | null>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Server-side check via nginx proxy — avoids mixed content issues
   const checkMacMini = useCallback(async () => {
     try {
-      const response = await fetch(`${MACMINI_OLLAMA_URL}/api/tags`, {
+      const response = await fetch('/api/check-local', {
         signal: AbortSignal.timeout(CHECK_TIMEOUT),
       });
       if (response.ok) {
@@ -89,7 +88,6 @@ export function useServiceMode(): ServiceModeState {
   return {
     mode,
     checking,
-    macMiniUrl: MACMINI_OLLAMA_URL,
     lastChecked,
     forceMode,
     resetMode,

@@ -1,0 +1,29 @@
+{
+  "critical_files": [
+    {
+      "file": "src/pages/index.tsx",
+      "sessions": 53,
+      "downstream_deps": 0
+    },
+    {
+      "file": "macmini/piper-server.py",
+      "sessions": 11,
+      "downstream_deps": 0
+    },
+    {
+      "file": "src/pages/api/ask.ts",
+      "sessions": 9,
+      "downstream_deps": 0
+    },
+    {
+      "file": "/home/ubuntu/.claude/plans/polished-squishing-feigenbaum.md",
+      "sessions": 6,
+      "downstream_deps": 0
+    },
+    {
+      "file": "src/components/VoiceSelector.tsx",
+      "sessions": 5,
+      "downstream_deps": 0
+    }
+  ]
+}
