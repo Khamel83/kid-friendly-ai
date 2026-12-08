@@ -75,3 +75,7 @@ Use [the ordered reconciliation](docs/REPO_PLAN.md) and [coordinator #34](https:
 ## Fleet CI cancellation - source checkpoint (October 16, 2026)
 
 - [x] `.github/workflows/ci-cd.yml` has a prepared PR-only concurrency cancellation change on `feat/fleet-ci-cancellation-20261016`; native CI, review, and normal merge remain pending. No runtime change is claimed. Done (model-matched): https://github.com/Khamel83/kid-friendly-ai/pull/38
+
+## Stack fit
+
+- [ ] Stack fit: Model calls from code, bulk or background LLM work — .env.example:13 uses another tool; estate default is G2K model gateway, model auto (https://github.com/Khamel83/infra/blob/main/docs/reference/USING_SHARED_SERVICES.md). Switch, or record why in CONTEXT.md with `stack-exception: g2k`. <!-- janitor:stack-fit:g2k -->
