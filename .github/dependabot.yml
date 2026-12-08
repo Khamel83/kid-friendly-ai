@@ -7,8 +7,8 @@ updates:
       - "/"
     schedule:
       interval: "weekly"
-      day: "monday"
-      time: "10:00"
+      day: "saturday"
+      time: "02:00"
       timezone: "America/Los_Angeles"
     open-pull-requests-limit: 2
     groups:
@@ -27,8 +27,8 @@ updates:
       - "/"
     schedule:
       interval: "weekly"
-      day: "monday"
-      time: "10:00"
+      day: "saturday"
+      time: "02:00"
       timezone: "America/Los_Angeles"
     open-pull-requests-limit: 2
     groups:
@@ -43,8 +43,8 @@ updates:
       - "/"
     schedule:
       interval: "weekly"
-      day: "monday"
-      time: "10:00"
+      day: "saturday"
+      time: "02:00"
       timezone: "America/Los_Angeles"
     open-pull-requests-limit: 2
     groups:
