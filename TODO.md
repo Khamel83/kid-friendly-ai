@@ -79,3 +79,4 @@ Use [the ordered reconciliation](docs/REPO_PLAN.md) and [coordinator #34](https:
 ## Stack fit
 
 - [ ] Stack fit: Model calls from code, bulk or background LLM work — .env.example:13 uses another tool; estate default is G2K model gateway, model auto (https://github.com/Khamel83/infra/blob/main/docs/reference/USING_SHARED_SERVICES.md). Switch, or record why in CONTEXT.md with `stack-exception: g2k`. <!-- janitor:stack-fit:g2k -->
+- [ ] Stack fit: Notify the owner (non-critical) — src/utils/alertManager.ts:492 uses another tool; estate default is Drop ([drop-slack skill](https://github.com/Khamel83/infra/blob/main/skills/drop-slack/SKILL.md) for authorized Slack threads) (https://github.com/Khamel83/infra/blob/main/docs/reference/USING_SHARED_SERVICES.md). Switch, or record why in CONTEXT.md with `stack-exception: drop`. <!-- janitor:stack-fit:drop -->
