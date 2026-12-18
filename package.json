@@ -26,7 +26,7 @@
   },
   "dependencies": {
     "next": "16.5.0",
-    "openai": "^7.66.0",
+    "openai": "^7.71.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -38,7 +38,7 @@
     "@reduxjs/toolkit": "^2.16.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.13",
+    "@testing-library/user-event": "^14.6.14",
     "@types/next": "^9.0.0",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
