@@ -103,7 +103,7 @@ manifest/probe, then CAS install and check Buddy-only runtime/health.
 Next: establish exact running-artifact/source parity without discarding the protected OCI patch; then deploy the reviewed health fix to the active service. Install a persistent inactive Homelab release with scoped provider credentials, verify a bounded real operation, and prove route fencing and return under the Homelab recovery contract. Recheck OCI with `systemctl show buddy.service -p ActiveState -p WorkingDirectory`, `git -C /home/ubuntu/github/kid-friendly-ai status --short`, and `curl http://127.0.0.1:3000/api/health` without printing credentials.
 ## Fleet CI cancellation - source checkpoint (October 16, 2026)
 
-Prepared source on `feat/fleet-ci-cancellation-20261016` adds PR-only concurrency cancellation to `.github/workflows/ci-cd.yml`. Native CI, review, and normal merge remain pending. No runtime or deployment change is claimed.
+Prepared source on `feat/fleet-ci-cancellation-20261016` adds PR-only concurrency cancellation to `.github/workflows/ci-cd.yml`. Historical: merged in [PR #38](https://github.com/Khamel83/kid-friendly-ai/pull/38) (see TODO.md). No runtime or deployment change is claimed.
 
 ## Vercel release adapter checkpoint — October 16, 2026
 

@@ -8,7 +8,6 @@ const STATIC_ASSETS = [
   '/',
   '/manifest.json',
   '/favicon.ico',
-  '/api/health',
   '/_next/static/chunks/main.js',
   '/_next/static/chunks/framework.js',
   '/_next/static/chunks/pages/_app.js',
@@ -107,7 +106,7 @@ const imageCache = async (request) => {
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(STATIC_CACHE_NAME)
-      .then(cache => cache.addAll(STATIC_ASSETS))
+      .then(cache => Promise.allSettled(STATIC_ASSETS.map(asset => cache.add(asset))))
       .then(() => self.skipWaiting())
   );
 });

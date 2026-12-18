@@ -16,6 +16,7 @@ export default function SimpleSpeechControls({
   className = ''
 }: SimpleSpeechControlsProps) {
   const [isListening, setIsListening] = useState(false);
+  const isListeningRef = useRef(false);
   const [recognition, setRecognition] = useState<any>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -34,6 +35,7 @@ export default function SimpleSpeechControls({
     recognitionInstance.lang = initialLanguage;
 
     recognitionInstance.onstart = () => {
+      isListeningRef.current = true;
       setIsListening(true);
       onVoiceActivity?.(true);
       console.log('Speech recognition started');
@@ -54,6 +56,7 @@ export default function SimpleSpeechControls({
 
     recognitionInstance.onerror = (event: any) => {
       console.error('Speech recognition error:', event.error);
+      isListeningRef.current = false;
       setIsListening(false);
       onVoiceActivity?.(false);
 
@@ -79,6 +82,7 @@ export default function SimpleSpeechControls({
     };
 
     recognitionInstance.onend = () => {
+      isListeningRef.current = false;
       setIsListening(false);
       onVoiceActivity?.(false);
       console.log('Speech recognition ended');
@@ -87,6 +91,7 @@ export default function SimpleSpeechControls({
     setRecognition(recognitionInstance);
 
     return () => {
+      isListeningRef.current = false;
       if (recognitionInstance) {
         try {
           recognitionInstance.stop();
@@ -114,7 +119,7 @@ export default function SimpleSpeechControls({
 
       // Set a timeout to auto-stop after 10 seconds
       timeoutRef.current = setTimeout(() => {
-        if (isListening) {
+        if (isListeningRef.current) {
           console.log('Speech recognition timeout, stopping...');
           stopListening();
           onError('Listening timeout. Please try again.');
@@ -127,8 +132,8 @@ export default function SimpleSpeechControls({
   };
 
   const stopListening = () => {
-    if (!isListening || !recognition) {
-      console.log('Cannot stop listening - isListening:', isListening, 'recognition exists:', !!recognition);
+    if (!isListeningRef.current || !recognition) {
+      console.log('Cannot stop listening - isListening:', isListeningRef.current, 'recognition exists:', !!recognition);
       return;
     }
 
