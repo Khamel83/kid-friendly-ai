@@ -22,19 +22,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
-    // --- Read question AND history from body ---
-    const { question, conversationHistory } = req.body as { question: string; conversationHistory?: HistoryMessage[] };
-    // --- End Read question AND history ---
-
-    if (!question || question.trim() === '') {
+    const { question: input, conversationHistory } = req.body ?? {};
+    const question = typeof input === 'string' ? input.trim() : '';
+    if (!question) {
       return res.status(400).json({ error: 'Question is required' });
     }
+    if (question.length > 1000) {
+      return res.status(400).json({ error: 'Question is too long' });
+    }
 
-    // Keep only recent conversation history (last 6 messages)
-    let optimizedHistory = conversationHistory;
-    if (conversationHistory && conversationHistory.length > 6) {
-        optimizedHistory = conversationHistory.slice(-6);
-        console.log(`Trimmed conversation history from ${conversationHistory.length} to ${optimizedHistory.length} messages`);
+    const history = Array.isArray(conversationHistory) ? conversationHistory : [];
+    const optimizedHistory = history
+      .filter((msg): msg is HistoryMessage =>
+        (msg?.speaker === 'user' || msg?.speaker === 'ai') && typeof msg.text === 'string')
+      .slice(-6)
+      .map(({ speaker, text }) => ({ speaker, text: text.slice(0, 1000) }));
+    if (history.length > optimizedHistory.length) {
+      console.log(`Trimmed conversation history from ${history.length} to ${optimizedHistory.length} messages`);
     }
 
     // --- Use OpenRouter API Key ---
@@ -45,8 +49,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
     // --- End Use OpenRouter API Key --- 
 
-    console.log(`Sending streaming request to OpenRouter for question: "${question.substring(0, 50)}..." with history length: ${conversationHistory?.length ?? 0}`);
-    
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
@@ -65,19 +67,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           { role: 'system', content: systemPrompt + cloudModeRestrictions }
         ];
 
-        console.log('Conversation history:', optimizedHistory);
-
-        if (optimizedHistory && optimizedHistory.length > 0) {
-          optimizedHistory.forEach((msg, index) => {
-            const role = msg.speaker === 'ai' ? 'assistant' : 'user';
-            const content = msg.text;
-            console.log(`Optimized history message ${index}: role=${role}, content="${content}"`);
-            llmMessages.push({ role, content });
-          });
+        for (const { speaker, text } of optimizedHistory) {
+          llmMessages.push({ role: speaker === 'ai' ? 'assistant' : 'user', content: text });
         }
 
         // Add the current user question last
-        console.log(`Current question: "${question}"`);
         llmMessages.push({ role: 'user', content: question });
 
         console.log('Messages being sent to AI:', llmMessages.length, 'messages');
@@ -111,7 +105,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                 const errorData = await response.json();
                 errorMsg = errorData.error?.message || errorMsg;
             } catch (e) { /* Ignore JSON parse error */ }
-            console.error(errorMsg);
+            console.error('OpenRouter error:', response.status);
             // Send error via SSE if possible
             if (!res.headersSent) {
                 res.status(response.status).json({ error: errorMsg });
@@ -162,8 +156,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                         if (chunk.choices[0]?.finish_reason) {
                            console.log('OpenRouter stream finish reason:', chunk.choices[0]?.finish_reason);
                         }
-                    } catch (parseError) {
-                        console.warn('Could not parse OpenRouter stream data chunk:', dataString, parseError);
+                    } catch {
+                        console.warn('Could not parse OpenRouter stream data chunk');
                     }
                 }
             }
@@ -185,7 +179,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     
   // --- This is the catch block for the *outer* try (setup + inner block) ---
   } catch (error) {
-    console.error('Error in /api/ask handler (OpenRouter):', error);
+    console.error('Error in /api/ask handler (OpenRouter)');
     let errorMessage = 'An error occurred while processing your request';
 
     if (error instanceof Error && error.name === 'AbortError') {
@@ -201,8 +195,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     } else {
         try {
             sendSse(res, 'error', { type: 'error', content: errorMessage });
-        } catch (sseError) {
-             console.error("Failed to send SSE error event:", sseError);
+        } catch {
+             console.error("Failed to send SSE error event");
         }
         if (!res.writableEnded) {
              res.end();
@@ -210,4 +204,4 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
   }
   // --- End of outer try-catch ---
-} 
+}

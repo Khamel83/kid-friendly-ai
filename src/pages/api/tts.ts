@@ -17,7 +17,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(400).json({ error: 'Text is required for TTS' });
     }
 
-    console.log(`Received TTS request for text: "${text.substring(0, 50)}..."`);
+    if (text.length > 1000) {
+      return res.status(400).json({ error: 'Text is too long for TTS' });
+    }
 
     // Use OpenAI's TTS API
     const mp3 = await openai.audio.speech.create({
@@ -55,8 +57,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             console.log('TTS stream finished sending via pipe.');
             // res.end() is usually called automatically by pipe on end
         });
-        nodeStream.on('error', (err: Error) => {
-            console.error('Error piping TTS stream:', err);
+        nodeStream.on('error', () => {
+            console.error('Error piping TTS stream');
             if (!res.headersSent) {
                 res.status(500).json({ error: 'Error generating audio stream' });
             } else if (!res.writableEnded){
@@ -69,23 +71,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
    }
 
   } catch (error) {
-    console.error('Error in /api/tts:', error);
     // Check if the error is from OpenAI API
     if (error instanceof OpenAI.APIError) {
-         // Log more details from the OpenAI error object
-         console.error('OpenAI API Error Details:', {
-             status: error.status,
-             message: error.message,
-             code: error.code,
-             type: error.type,
-             // param: error.param, // param might not always exist
-             headers: JSON.stringify(error.headers) // Stringify headers for logging
-         });
+         console.error('OpenAI API error:', error.status);
          return res.status(error.status || 500).json({ error: `OpenAI Error: ${error.message}` });
-    } else if (error instanceof Error) {
-        // Log stack trace for generic errors
-        console.error('Generic Error Stack Trace in /api/tts:', error.stack);
     }
+    console.error('Error in /api/tts');
     return res.status(500).json({ error: 'Failed to generate speech' });
   }
-} 
+}
