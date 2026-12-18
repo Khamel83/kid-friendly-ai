@@ -46,7 +46,8 @@ export default function SimpleMemoryGame({ onClose }: SimpleMemoryGameProps) {
   const handleCardClick = (cardId: number) => {
     if (isChecking) return;
     if (flippedCards.includes(cardId)) return;
-    if (cards[cardId].isMatched) return;
+    const clickedCard = cards.find((card) => card.id === cardId);
+    if (!clickedCard || clickedCard.isMatched) return;
     if (flippedCards.length >= 2) return;
 
     const newFlipped = [...flippedCards, cardId];
@@ -62,7 +63,8 @@ export default function SimpleMemoryGame({ onClose }: SimpleMemoryGameProps) {
       setIsChecking(true);
 
       const [first, second] = newFlipped;
-      if (cards[first].emoji === cards[second].emoji) {
+      const firstCard = cards.find((card) => card.id === first);
+      if (firstCard?.emoji === clickedCard.emoji) {
         setTimeout(() => {
           setCards((prev) =>
             prev.map((card) =>

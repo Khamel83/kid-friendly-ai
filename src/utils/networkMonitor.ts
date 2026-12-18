@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import {
   NetworkInfo,
   NetworkMetrics,
@@ -313,12 +314,10 @@ export const useNetworkMonitor = () => {
 
   return {
     networkInfo,
-    isOnline: networkInfo.isOnline(),
-    isStable: networkInfo.isStableConnection(),
+    isOnline: networkInfo.online,
+    isStable: networkMonitor.isStableConnection(),
     getOptimalConfig: networkMonitor.getOptimalRequestConfig(),
     waitForConnection: networkMonitor.waitForConnection.bind(networkMonitor),
     metrics: networkMonitor.getMetrics()
   };
 };
-
-import { useState, useEffect } from 'react';

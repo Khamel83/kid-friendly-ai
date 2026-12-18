@@ -79,4 +79,4 @@ The candidate is based on exact `main` `1402c0b14945636aa1f8b5d09bdc715e46c3c963
 Next: publish and review the normal PR; then verify native CI, merge, the exact main release run, and the deployed health surface. The current GitHub configuration exposes no Vercel secret or variable names through the read-only Actions metadata, so a live release remains an owner/configuration gate.
 ## Fleet CI cancellation - source checkpoint (October 16, 2026)
 
-`.github/workflows/ci-cd.yml` has a prepared source change on `feat/fleet-ci-cancellation-20261016` that coalesces superseded pull-request runs and leaves main, manual, release, and scheduled runs non-canceling. Native CI, review, and normal merge remain pending; no runtime change is claimed.
+`.github/workflows/ci-cd.yml` has a prepared source change on `feat/fleet-ci-cancellation-20261016` that coalesces superseded pull-request runs and leaves main, manual, release, and scheduled runs non-canceling. Historical: merged in [PR #38](https://github.com/Khamel83/kid-friendly-ai/pull/38) (see TODO.md). No runtime change is claimed.
